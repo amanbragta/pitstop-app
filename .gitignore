@@ -1,0 +1,25 @@
+# Machine-specific junk (.DS_Store, editor dirs) lives in ~/.gitignore_global
+
+# --- Node ---
+node_modules/
+
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# --- Build output ---
+.next/
+dist/
+
+# --- Secrets ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+id_rsa*
+id_ed25519*
