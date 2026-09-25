@@ -1,0 +1,16 @@
+# Host-built binaries target darwin-arm64 and can't execute on Linux
+node_modules
+
+# Stale host build output; holds absolute /Users/... paths
+.next
+tsconfig.tsbuildinfo
+
+# Secrets come from the cluster at runtime — never baked into a layer
+.env
+.env.*
+
+# Build inputs the running image has no use for
+Dockerfile
+.dockerignore
+.gitignore
+.DS_Store
