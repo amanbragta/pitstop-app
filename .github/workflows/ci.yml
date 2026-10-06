@@ -1,0 +1,162 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions: {}
+
+env:
+  REGISTRY: ghcr.io
+
+jobs:
+  web:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: apps/web
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: apps/web/.nvmrc
+          cache: npm
+          cache-dependency-path: apps/web/package-lock.json
+
+      - run: npm ci
+
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+      - name: compute image reference
+        id: image
+        run: echo "ref=${REGISTRY}/${{ github.repository_owner }}/receipt-web:sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: build image
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/web
+          load: true
+          tags: ${{ steps.image.outputs.ref }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,mode=max,scope=web
+
+      - name: scan image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ steps.image.outputs.ref }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: push image
+        run: docker push "${{ steps.image.outputs.ref }}"
+  
+  worker:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: apps/worker
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v10.2.0
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/worker/uv.lock
+
+      - run: uv sync --locked
+
+      - run: uv run ruff check
+      - run: uv run mypy
+      - run: uv run pytest
+
+      - name: compute image reference
+        id: image
+        run: echo "ref=${REGISTRY}/${{ github.repository_owner }}/receipt-worker:sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v4
+
+      - uses: docker/login-action@v4
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: build image
+        uses: docker/build-push-action@v7
+        with:
+          context: apps/worker
+          load: true
+          tags: ${{ steps.image.outputs.ref }}
+          labels: org.opencontainers.image.source=https://github.com/${{ github.repository }}
+          cache-from: type=gha,scope=worker
+          cache-to: type=gha,mode=max,scope=worker
+
+      - name: scan image
+        uses: aquasecurity/trivy-action@v0.36.0
+        with:
+          image-ref: ${{ steps.image.outputs.ref }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: '1'
+
+      - name: push image
+        run: docker push "${{ steps.image.outputs.ref }}"
+  
+  update-config:
+    needs: [web, worker]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ github.repository_owner }}/receipt-config
+          ssh-key: ${{ secrets.CONFIG_REPO_DEPLOY_KEY }}
+
+      - name: write image tags
+        run: |
+          mkdir -p envs/prod
+          cat > envs/prod/images.yaml <<EOF
+          web:
+            image:
+              tag: sha-${GITHUB_SHA::12}
+          worker:
+            image:
+              tag: sha-${GITHUB_SHA::12}
+          EOF
+
+      - name: commit and push
+        run: |
+          git config user.name  "receipt-app-ci"
+          git config user.email "receipt-app-ci@users.noreply.github.com"
+          git add envs/prod/images.yaml
+          git diff --staged --quiet && exit 0
+          git commit -m "deploy: receipt-app ${GITHUB_SHA::12}" \
+                      -m "source: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}"
+          git push
