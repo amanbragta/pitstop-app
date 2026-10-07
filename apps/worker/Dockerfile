@@ -18,6 +18,10 @@ COPY . .
 RUN uv sync --locked --no-dev --no-editable
 
 FROM base AS runner
+RUN rm -rf /usr/local/lib/python3.13/site-packages/pip \
+           /usr/local/lib/python3.13/site-packages/pip-*.dist-info \
+           /usr/local/lib/python3.13/ensurepip \
+           /usr/local/bin/pip*
 COPY --from=builder /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH"
 USER nobody
