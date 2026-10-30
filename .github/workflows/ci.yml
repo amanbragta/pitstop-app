@@ -16,7 +16,7 @@ env:
 
 jobs:
   web:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -71,9 +71,9 @@ jobs:
 
       - name: push image
         run: docker push "${{ steps.image.outputs.ref }}"
-  
+
   worker:
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
       contents: read
@@ -127,10 +127,10 @@ jobs:
 
       - name: push image
         run: docker push "${{ steps.image.outputs.ref }}"
-  
+
   update-config:
     needs: [web, worker]
-    runs-on: ubuntu-24.04-arm
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
     steps:
