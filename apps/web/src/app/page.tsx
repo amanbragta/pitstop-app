@@ -5,7 +5,7 @@ export default function Home() {
         Receipt Tracker
       </h1>
       <p className="text-sm text-zinc-500 dark:text-zinc-400">
-        Hello world - deployed by ArgoCD from a CI commit
+        Hello world - deployed by ArgoCD on EKS from a CI commit
       </p>
     </main>
   );
