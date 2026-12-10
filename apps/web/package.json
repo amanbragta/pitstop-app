@@ -3,13 +3,13 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
-    "build": "next build",
+     "dev": "prisma generate && next dev",
+    "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run",
-    "test:watch": "vitest"
+    "typecheck": "prisma generate && next typegen && tsc --noEmit",
+    "test": "prisma generate && vitest run",
+    "test:watch": "prisma generate && vitest"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
