@@ -1,50 +1,69 @@
-"""A placeholder worker: logs a tick on an interval until told to stop."""
+"""Command line entry point. `worker backfill` copies delivery history into Postgres."""
 
+import argparse
 import logging
-import os
-import signal
-import threading
-from types import FrameType
+from collections.abc import Sequence
+
+import psycopg
+
+from worker.config import Settings, load_settings
+from worker.github import Commit, GitHub, make_client
+from worker.history import History, build_history, parse_image_tags
+from worker.store import save_history
 
 log = logging.getLogger("worker")
 
-_shutdown = threading.Event()
-
-DEFAULT_TICK_SECONDS = 5.0
-
-
-def tick_seconds() -> float:
-    """Poll interval from TICK_SECONDS. Unset *or empty* falls back to the default."""
-    raw = os.environ.get("TICK_SECONDS")
-    if not raw:
-        return DEFAULT_TICK_SECONDS
-    return float(raw)
+BRANCH = "main"
+IMAGES_FILE = "envs/prod/images.yaml"
 
 
-def _on_signal(signum: int, _frame: FrameType | None) -> None:
-    log.info("received %s, shutting down", signal.Signals(signum).name)
-    _shutdown.set()
+def read_history(
+    github: GitHub, app_repo: str, config_repo: str
+) -> tuple[list[Commit], History]:
+    app_commits = github.commits(app_repo, BRANCH)
+    deploy_commits = github.commits(config_repo, BRANCH, path=IMAGES_FILE)
+    tags_by_deploy = {
+        deploy.sha: parse_image_tags(
+            github.file_at(config_repo, IMAGES_FILE, deploy.sha)
+        )
+        for deploy in deploy_commits
+    }
+    return app_commits, build_history(app_commits, deploy_commits, tags_by_deploy)
 
 
-def run(interval: float, stop: threading.Event) -> int:
-    """Tick until stop is set. Returns how many ticks happened."""
-    ticks = 0
-    while not stop.is_set():
-        ticks += 1
-        log.info("tick %d", ticks)
-        stop.wait(interval)
-    return ticks
+def backfill(settings: Settings) -> None:
+    with make_client(settings.github_token.get_secret_value()) as client:
+        app_commits, history = read_history(
+            GitHub(client), settings.app_repo, settings.config_repo
+        )
+
+    with psycopg.connect(settings.database_url, connect_timeout=5) as conn:
+        save_history(conn, app_commits, history)
+
+    log.info(
+        "backfill saved %d deploys, %d commits (%d shipped), %d incidents",
+        len(history.deployments),
+        len(app_commits),
+        len(history.first_deployment_by_commit),
+        len(history.incidents),
+    )
 
 
-def main() -> None:
+def main(argv: Sequence[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="worker")
+    commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("backfill", help="copy both repos' history into Postgres")
+    parser.parse_args(argv)
+
     logging.basicConfig(
         level=logging.INFO,
         format="%(asctime)s %(levelname)s %(name)s %(message)s",
     )
-    signal.signal(signal.SIGTERM, _on_signal)
-    signal.signal(signal.SIGINT, _on_signal)
+    try:
+        settings = load_settings()
+    except ValueError as error:
+        log.error("%s", error)
+        return 1
 
-    interval = tick_seconds()
-    log.info("worker starting, interval=%ss", interval)
-    ticks = run(interval, _shutdown)
-    log.info("worker stopped cleanly after %d ticks", ticks)
+    backfill(settings)
+    return 0
