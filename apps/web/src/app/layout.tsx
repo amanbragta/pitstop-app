@@ -13,8 +13,8 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Receipt Tracker",
-  description: "Upload a receipt, get the merchant, date, and total extracted.",
+  title: "pitstop",
+  description: "DORA delivery metrics for receipt-app, measured from its own pipeline.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
