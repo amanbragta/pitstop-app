@@ -20,8 +20,8 @@ IMAGES_FILE = "envs/prod/images.yaml"
 def read_history(
     github: GitHub, app_repo: str, config_repo: str
 ) -> tuple[list[Commit], History]:
-    app_commits = github.commits(app_repo, BRANCH)
-    deploy_commits = github.commits(config_repo, BRANCH, path=IMAGES_FILE)
+    app_commits = list(github.commits(app_repo, BRANCH))
+    deploy_commits = list(github.commits(config_repo, BRANCH, path=IMAGES_FILE))
     tags_by_deploy = {
         deploy.sha: parse_image_tags(
             github.file_at(config_repo, IMAGES_FILE, deploy.sha)

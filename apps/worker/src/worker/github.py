@@ -1,5 +1,6 @@
 """Read-only GitHub client: only the requests the backfill needs."""
 
+from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import datetime
 
@@ -68,22 +69,25 @@ class GitHub:
     def __init__(self, client: httpx.Client) -> None:
         self._client = client
 
-    def commits(self, repo: str, branch: str, path: str | None = None) -> list[Commit]:
+    def commits(
+        self, repo: str, branch: str, path: str | None = None
+    ) -> Iterator[Commit]:
+        """Newest first. The next page is fetched only when the caller reads past
+        this one, so a caller that stops early saves the remaining requests."""
         query = {"sha": branch, "per_page": str(PAGE_SIZE)}
         if path is not None:
             query["path"] = path
 
-        commits: list[Commit] = []
         url: str | None = f"/repos/{repo}/commits"
         params: dict[str, str] | None = query
         while url is not None:
             response = self._client.get(url, params=params)
             response.raise_for_status()
             page = _commit_page.validate_json(response.content)
-            commits.extend(_to_commit(item) for item in page)
+            for item in page:
+                yield _to_commit(item)
             url = response.links.get("next", {}).get("url")
             params = None
-        return commits
 
     def file_at(self, repo: str, path: str, ref: str) -> str:
         response = self._client.get(
