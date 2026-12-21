@@ -1,4 +1,4 @@
-"""Write a History into Postgres in one transaction. Safe to run again."""
+"""Read what earlier runs saved; write a History in one transaction, safe to repeat."""
 
 from collections.abc import Sequence
 
@@ -6,7 +6,13 @@ import psycopg
 from psycopg.rows import TupleRow
 
 from worker.github import Commit
-from worker.history import History
+from worker.history import History, Known
+
+SELECT_DEPLOYMENTS = "SELECT sha FROM deployments"
+SELECT_SHIPPED_COMMITS = (
+    "SELECT sha FROM commits WHERE first_deployment_sha IS NOT NULL"
+)
+
 
 INSERT_DEPLOYMENT = """
     INSERT INTO deployments (sha, deployed_at, author, message, web_tag, worker_tag)
@@ -26,6 +32,13 @@ INSERT_INCIDENT = """
     VALUES ('revert', %s, %s)
     ON CONFLICT (failed_deployment_sha) DO NOTHING
 """
+
+
+def load_known(conn: psycopg.Connection[TupleRow]) -> Known:
+    with conn.transaction(), conn.cursor() as cur:
+        deployments = frozenset(sha for (sha,) in cur.execute(SELECT_DEPLOYMENTS))
+        shipped = frozenset(sha for (sha,) in cur.execute(SELECT_SHIPPED_COMMITS))
+    return Known(deployments=deployments, shipped_commits=shipped)
 
 
 def save_history(
