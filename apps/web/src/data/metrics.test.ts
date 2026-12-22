@@ -22,6 +22,7 @@ function commit(sha: string, committedAt: string, firstDeploymentSha?: string) {
     return {
         sha,
         committedAt: new Date(committedAt),
+        authoredAt: new Date(committedAt),
         author: "amanbragta",
         message: `commit ${sha}`,
         ...(firstDeploymentSha ? { firstDeploymentSha } : {}),

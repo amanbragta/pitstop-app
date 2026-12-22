@@ -32,9 +32,9 @@ describe("listDeployments", () => {
         })
         await prisma.commit.createMany({
             data: [
-                { sha: "commit-1", committedAt: new Date("2026-10-21T06:20:00Z"), author: "amanbragta", message: "one", firstDeploymentSha: "deploy-ok" },
-                { sha: "commit-2", committedAt: new Date("2026-10-21T06:21:00Z"), author: "amanbragta", message: "two", firstDeploymentSha: "deploy-ok" },
-                { sha: "commit-3", committedAt: new Date("2026-10-21T08:00:00Z"), author: "amanbragta", message: "not shipped yet" },
+                { sha: "commit-1", committedAt: new Date("2026-10-21T06:20:00Z"), authoredAt: new Date("2026-10-21T06:20:00Z"), author: "amanbragta", message: "one", firstDeploymentSha: "deploy-ok" },
+                { sha: "commit-2", committedAt: new Date("2026-10-21T06:21:00Z"), authoredAt: new Date("2026-10-21T06:21:00Z"), author: "amanbragta", message: "two", firstDeploymentSha: "deploy-ok" },
+                { sha: "commit-3", committedAt: new Date("2026-10-21T08:00:00Z"), authoredAt: new Date("2026-10-21T08:00:00Z"), author: "amanbragta", message: "not shipped yet" },
             ],
         })
         await prisma.incident.create({

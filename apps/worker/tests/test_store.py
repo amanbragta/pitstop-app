@@ -147,11 +147,11 @@ def test_saves_both_commit_times(conn: Conn) -> None:
     ]
 
 
-def test_saving_again_fills_the_author_time_of_an_older_row(conn: Conn) -> None:
+def test_saving_again_corrects_the_author_time_of_a_saved_row(conn: Conn) -> None:
     conn.execute(
-        "INSERT INTO commits (sha, committed_at, author, message)"
-        " VALUES ('c1', %s, 'amanbragta', 'saved before authored_at existed')",
-        (START,),
+        "INSERT INTO commits (sha, committed_at, authored_at, author, message)"
+        " VALUES ('c1', %s, %s, 'amanbragta', 'saved with a wrong author time')",
+        (START, START),
     )
     conn.commit()
 
