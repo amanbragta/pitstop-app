@@ -18,6 +18,7 @@ class Commit:
     message: str
     author: str
     committed_at: datetime
+    authored_at: datetime
     parent_shas: tuple[str, ...]
 
 
@@ -105,5 +106,6 @@ def _to_commit(item: _CommitItem) -> Commit:
         message=item.commit.message,
         author=item.author.login if item.author else item.commit.author.name,
         committed_at=item.commit.committer.date,
+        authored_at=item.commit.author.date,
         parent_shas=tuple(parent.sha for parent in item.parents),
     )

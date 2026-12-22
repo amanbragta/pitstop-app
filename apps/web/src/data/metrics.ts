@@ -20,7 +20,7 @@ export async function getMetrics(now: Date = new Date()) {
             SELECT sha FROM deployments ORDER BY deployed_at, sha LIMIT 1
         ),
         lead_times AS (
-            SELECT EXTRACT(EPOCH FROM d.deployed_at - c.committed_at) AS seconds
+            SELECT EXTRACT(EPOCH FROM d.deployed_at - c.authored_at) AS seconds
             FROM commits c
             JOIN deployments d ON d.sha = c.first_deployment_sha
             WHERE d.sha <> (SELECT sha FROM baseline)

@@ -31,6 +31,7 @@ def commit(
         message=message or name,
         author="amanbragta",
         committed_at=START + timedelta(minutes=minute),
+        authored_at=START + timedelta(minutes=minute),
         parent_shas=tuple(sha(parent) for parent in parents),
     )
 

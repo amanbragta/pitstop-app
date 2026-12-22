@@ -18,10 +18,11 @@ function deployment(sha: string, deployedAt: string) {
     }
 }
 
-function commit(sha: string, committedAt: string, firstDeploymentSha?: string) {
+function commit(sha: string, authoredAt: string, firstDeploymentSha?: string) {
     return {
         sha,
-        committedAt: new Date(committedAt),
+        authoredAt: new Date(authoredAt),
+        committedAt: new Date(authoredAt),
         author: "amanbragta",
         message: `commit ${sha}`,
         ...(firstDeploymentSha ? { firstDeploymentSha } : {}),
@@ -83,6 +84,19 @@ describe("getMetrics", () => {
 
         const metrics = await getMetrics(NOW)
         expect(metrics.leadTime.medianSeconds).toBe(3 * 60)
+    })
+
+    it("measures lead time from when a commit was written, not from when a rebase re-committed it", async () => {
+        const { prisma } = getDb()
+        await prisma.deployment.createMany({
+            data: [deployment("baseline", "2026-10-07T08:00:00Z"), deployment("deploy-1", "2026-10-21T07:00:00Z")],
+        })
+        await prisma.commit.create({
+            data: { ...commit("rebased", "2026-10-21T06:00:00Z", "deploy-1"), committedAt: new Date("2026-10-21T06:50:00Z") },
+        })
+
+        const metrics = await getMetrics(NOW)
+        expect(metrics.leadTime.medianSeconds).toBe(60 * 60)
     })
 
     it("counts at least one week so a brand-new history does not look absurdly frequent", async () => {

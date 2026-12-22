@@ -25,6 +25,7 @@ model Deployment {
 model Commit {
   sha                String      @id
   committedAt        DateTime    @map("committed_at") @db.Timestamptz(3)
+  authoredAt         DateTime   @map("authored_at") @db.Timestamptz(3)
   author             String
   message            String
   firstDeploymentSha String?     @map("first_deployment_sha")

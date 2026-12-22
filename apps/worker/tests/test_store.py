@@ -18,6 +18,7 @@ def commit(sha: str, minute: int) -> Commit:
         message=f"commit {sha}",
         author="amanbragta",
         committed_at=START + timedelta(minutes=minute),
+        authored_at=START + timedelta(minutes=minute - 5),
         parent_shas=(),
     )
 
@@ -133,3 +134,29 @@ def test_reading_leaves_no_transaction_open(conn: Conn) -> None:
     load_known(conn)
 
     assert conn.info.transaction_status == TransactionStatus.IDLE
+
+
+def test_saves_both_commit_times(conn: Conn) -> None:
+    save_history(conn, APP, HISTORY)
+
+    assert rows(
+        conn, "SELECT sha, committed_at, authored_at FROM commits ORDER BY sha"
+    ) == [
+        ("c1", START + timedelta(minutes=10), START + timedelta(minutes=5)),
+        ("c2", START + timedelta(minutes=20), START + timedelta(minutes=15)),
+    ]
+
+
+def test_saving_again_corrects_the_author_time_of_a_saved_row(conn: Conn) -> None:
+    conn.execute(
+        "INSERT INTO commits (sha, committed_at, authored_at, author, message)"
+        " VALUES ('c1', %s, %s, 'amanbragta', 'saved with a wrong author time')",
+        (START, START),
+    )
+    conn.commit()
+
+    save_history(conn, APP, HISTORY)
+
+    assert rows(conn, "SELECT authored_at FROM commits WHERE sha = 'c1'") == [
+        (START + timedelta(minutes=5),)
+    ]
