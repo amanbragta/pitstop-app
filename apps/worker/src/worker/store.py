@@ -21,10 +21,12 @@ INSERT_DEPLOYMENT = """
 """
 
 INSERT_COMMIT = """
-    INSERT INTO commits (sha, committed_at, author, message, first_deployment_sha)
-    VALUES (%s, %s, %s, %s, %s)
+    INSERT INTO commits
+        (sha, committed_at, authored_at, author, message, first_deployment_sha)
+    VALUES (%s, %s, %s, %s, %s, %s)
     ON CONFLICT (sha) DO UPDATE
-    SET first_deployment_sha = EXCLUDED.first_deployment_sha
+    SET first_deployment_sha = EXCLUDED.first_deployment_sha,
+        authored_at = EXCLUDED.authored_at
 """
 
 INSERT_INCIDENT = """
@@ -60,6 +62,7 @@ def save_history(
                 (
                     c.sha,
                     c.committed_at,
+                    c.authored_at,
                     c.author,
                     c.message,
                     history.first_deployment_by_commit.get(c.sha),

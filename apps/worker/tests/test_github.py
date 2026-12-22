@@ -85,6 +85,7 @@ def test_turns_the_github_shape_into_a_flat_commit() -> None:
         message="fix: thing",
         author="amanbragta",
         committed_at=datetime(2026, 10, 21, 7, 21, 22, tzinfo=UTC),
+        authored_at=datetime(2026, 10, 21, 7, 16, 13, tzinfo=UTC),
         parent_shas=("p1",),
     )
 
