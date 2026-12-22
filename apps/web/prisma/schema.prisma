@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Deployment {
+  sha               String     @id
+  deployedAt        DateTime   @map("deployed_at") @db.Timestamptz(3)
+  author            String
+  message           String
+  webTag            String     @map("web_tag")
+  workerTag         String     @map("worker_tag")
+  commits           Commit[]
+  incident          Incident?  @relation("FailedDeployment")
+  resolvedIncidents Incident[] @relation("ResolvingDeployment")
+
+  @@index([deployedAt])
+  @@map("deployments")
+}
+
+model Commit {
+  sha                String      @id
+  committedAt        DateTime    @map("committed_at") @db.Timestamptz(3)
+  author             String
+  message            String
+  firstDeploymentSha String?     @map("first_deployment_sha")
+  firstDeployment    Deployment? @relation(fields: [firstDeploymentSha], references: [sha])
+
+  @@index([firstDeploymentSha])
+  @@map("commits")
+}
+
+enum IncidentSource {
+  revert
+
+  @@map("incident_source")
+}
+
+model Incident {
+  id                      Int            @id @default(autoincrement())
+  source                  IncidentSource
+  failedDeploymentSha     String         @unique @map("failed_deployment_sha")
+  failedDeployment        Deployment     @relation("FailedDeployment", fields: [failedDeploymentSha], references: [sha])
+  resolvedByDeploymentSha String?        @map("resolved_by_deployment_sha")
+  resolvedByDeployment    Deployment?    @relation("ResolvingDeployment", fields: [resolvedByDeploymentSha], references: [sha])
+
+  @@map("incidents")
+}

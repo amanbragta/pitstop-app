@@ -2,7 +2,12 @@
 name = "worker"
 version = "0.1.0"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "httpx>=0.29.0",
+    "psycopg[binary]>=3.3.10",
+    "pydantic>=2.14.4",
+    "pyyaml>=6.0.4",
+]
 
 [project.scripts]
 worker = "worker.main:main"
@@ -16,6 +21,7 @@ dev = [
     "mypy>=2.3",
     "pytest>=9.1",
     "ruff>=0.16",
+    "types-pyyaml>=6.0.12.20261206",
 ]
 
 [tool.ruff]

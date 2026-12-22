@@ -24,6 +24,20 @@ jobs:
     defaults:
       run:
         working-directory: apps/web
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: pitstop
+          POSTGRES_PASSWORD: pitstop
+          POSTGRES_DB: pitstop_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pitstop -d pitstop_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v7
 
@@ -38,6 +52,8 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+        env:
+          TEST_DATABASE_URL: postgresql://pitstop:pitstop@localhost:5432/pitstop_test
 
       - name: compute image reference
         id: image
@@ -81,6 +97,20 @@ jobs:
     defaults:
       run:
         working-directory: apps/worker
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_USER: pitstop
+          POSTGRES_PASSWORD: pitstop
+          POSTGRES_DB: pitstop_worker_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U pitstop -d pitstop_worker_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
     steps:
       - uses: actions/checkout@v7
 
@@ -94,6 +124,8 @@ jobs:
       - run: uv run ruff check
       - run: uv run mypy
       - run: uv run pytest
+        env:
+          TEST_DATABASE_URL: postgresql://pitstop:pitstop@localhost:5432/pitstop_worker_test
 
       - name: compute image reference
         id: image
@@ -130,6 +162,7 @@ jobs:
 
   update-config:
     needs: [web, worker]
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     permissions: {}
@@ -153,8 +186,8 @@ jobs:
 
       - name: commit and push
         run: |
-          git config user.name  "receipt-app-ci"
-          git config user.email "receipt-app-ci@users.noreply.github.com"
+          git config user.name  "pitstop-ci"
+          git config user.email "pitstop-ci@users.noreply.github.com"
           git add envs/prod/images.yaml
           git diff --staged --quiet && exit 0
           git commit -m "deploy: receipt-app ${GITHUB_SHA::12}" \
