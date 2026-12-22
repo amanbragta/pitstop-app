@@ -18,6 +18,9 @@ COPY . .
 RUN uv sync --locked --no-dev --no-editable
 
 FROM base AS runner
+# Until the base image ships them: sqlite-libs r1 fixes CVE-2026-119586, busybox r12+
+# fixes CVE-2026-124747 (both HIGH). Delete once the pinned base image has them.
+RUN apk upgrade --no-cache sqlite-libs busybox busybox-binsh ssl_client
 RUN rm -rf /usr/local/lib/python3.13/site-packages/pip \
            /usr/local/lib/python3.13/site-packages/pip-*.dist-info \
            /usr/local/lib/python3.13/ensurepip \
