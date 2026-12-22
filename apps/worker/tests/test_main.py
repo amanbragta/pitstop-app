@@ -2,6 +2,7 @@ import httpx
 import pytest
 
 from worker.github import GitHub, make_client
+from worker.history import NOTHING_KNOWN, Known
 from worker.main import main, read_history
 
 SHA_A = "a" * 40
@@ -45,16 +46,44 @@ def fake_github(request: httpx.Request) -> httpx.Response:
     return httpx.Response(404)
 
 
-def test_reads_both_repos_and_the_tags_at_each_deploy() -> None:
-    github = GitHub(
-        make_client("test-token", transport=httpx.MockTransport(fake_github))
-    )
+def recording(seen: list[str]) -> GitHub:
+    def handler(request: httpx.Request) -> httpx.Response:
+        seen.append(request.url.path)
+        return fake_github(request)
 
-    app_commits, history = read_history(github, "owner/app", "owner/config")
+    return GitHub(make_client("test-token", transport=httpx.MockTransport(handler)))
+
+
+def test_reads_both_repos_and_the_tags_at_each_deploy() -> None:
+    app_commits, history = read_history(
+        recording([]), "owner/app", "owner/config", NOTHING_KNOWN
+    )
 
     assert [c.sha for c in app_commits] == [SHA_B, SHA_A]
     assert [d.sha for d in history.deployments] == [DEPLOY]
     assert history.first_deployment_by_commit == {SHA_A: DEPLOY}
+
+
+def test_reads_the_config_repo_before_the_app_repo() -> None:
+    seen: list[str] = []
+    read_history(recording(seen), "owner/app", "owner/config", NOTHING_KNOWN)
+
+    assert seen.index("/repos/owner/config/commits") < seen.index(
+        "/repos/owner/app/commits"
+    )
+
+
+def test_fetches_nothing_for_deploys_an_earlier_run_saved() -> None:
+    seen: list[str] = []
+    known = Known(deployments=frozenset({DEPLOY}), shipped_commits=frozenset({SHA_A}))
+
+    app_commits, history = read_history(
+        recording(seen), "owner/app", "owner/config", known
+    )
+
+    assert [c.sha for c in app_commits] == [SHA_B]
+    assert history.deployments == ()
+    assert "/repos/owner/config/contents/envs/prod/images.yaml" not in seen
 
 
 @pytest.mark.parametrize("argv", [[], ["nonsense"]])

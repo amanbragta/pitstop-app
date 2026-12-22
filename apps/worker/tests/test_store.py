@@ -2,11 +2,12 @@ from datetime import UTC, datetime, timedelta
 
 import psycopg
 import pytest
+from psycopg.pq import TransactionStatus
 from psycopg.rows import TupleRow
 
 from worker.github import Commit
-from worker.history import Deployment, History, Incident
-from worker.store import save_history
+from worker.history import Deployment, History, Incident, Known
+from worker.store import load_known, save_history
 
 START = datetime(2026, 10, 21, 6, 0, tzinfo=UTC)
 
@@ -113,3 +114,22 @@ def test_a_failure_part_way_writes_nothing(conn: Conn) -> None:
 
     assert rows(conn, "SELECT count(*) FROM deployments") == [(0,)]
     assert rows(conn, "SELECT count(*) FROM commits") == [(0,)]
+
+
+def test_knows_nothing_about_an_empty_database(conn: Conn) -> None:
+    assert load_known(conn) == Known()
+
+
+def test_knows_every_saved_deploy_but_only_the_shipped_commits(conn: Conn) -> None:
+    save_history(conn, APP, HISTORY)
+
+    assert load_known(conn) == Known(
+        deployments=frozenset({"d1", "failure", "revert"}),
+        shipped_commits=frozenset({"c1"}),
+    )
+
+
+def test_reading_leaves_no_transaction_open(conn: Conn) -> None:
+    load_known(conn)
+
+    assert conn.info.transaction_status == TransactionStatus.IDLE

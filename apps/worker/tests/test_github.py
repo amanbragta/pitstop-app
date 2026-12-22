@@ -46,7 +46,7 @@ def test_sends_the_token_api_version_and_filters() -> None:
         seen.append(request)
         return httpx.Response(200, json=[])
 
-    github(handler).commits("owner/config", "main", path="envs/prod/images.yaml")
+    list(github(handler).commits("owner/config", "main", path="envs/prod/images.yaml"))
 
     request = seen[0]
     assert request.url.path == "/repos/owner/config/commits"
@@ -105,7 +105,7 @@ def test_rejects_a_response_without_the_expected_shape() -> None:
         return httpx.Response(200, json=[{"sha": "abc"}])
 
     with pytest.raises(ValidationError):
-        github(handler).commits("owner/app", "main")
+        list(github(handler).commits("owner/app", "main"))
 
 
 def test_raises_when_github_refuses() -> None:
@@ -113,7 +113,7 @@ def test_raises_when_github_refuses() -> None:
         return httpx.Response(404, json={"message": "Not Found"})
 
     with pytest.raises(httpx.HTTPStatusError):
-        github(handler).commits("owner/private-repo", "main")
+        list(github(handler).commits("owner/private-repo", "main"))
 
 
 def test_reads_a_file_as_raw_text_at_a_commit() -> None:
@@ -129,3 +129,22 @@ def test_reads_a_file_as_raw_text_at_a_commit() -> None:
     assert seen[0].url.path == "/repos/owner/config/contents/envs/prod/images.yaml"
     assert seen[0].url.params["ref"] == "c0ffee"
     assert seen[0].headers["Accept"] == "application/vnd.github.raw+json"
+
+
+def test_fetches_the_next_page_only_when_the_caller_reads_past_this_one() -> None:
+    pages: list[str | None] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        pages.append(request.url.params.get("page"))
+        return httpx.Response(
+            200,
+            json=[commit_json("newest"), commit_json("older")],
+            headers={"Link": f'<{NEXT_PAGE}>; rel="next"'},
+        )
+
+    commits = github(handler).commits("owner/app", "main")
+    assert pages == [], "nothing is fetched before the first commit is read"
+
+    assert next(commits).sha == "newest"
+    assert next(commits).sha == "older"
+    assert pages == [None], "the second page was fetched without being read"
