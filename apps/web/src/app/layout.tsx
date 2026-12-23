@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "pitstop",
-  description: "DORA delivery metrics for receipt-app, measured from its own pipeline.",
+  description: "DORA delivery metrics for pitstop, measured from its own pipeline.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

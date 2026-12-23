@@ -11,7 +11,7 @@ function deployment(sha: string, deployedAt: string) {
     return {
         sha,
         deployedAt: new Date(deployedAt),
-        author: "receipt-app-ci",
+        author: "pitstop-ci",
         message: `deploy ${sha}`,
         webTag: `sha-${sha}`,
         workerTag: `sha-${sha}`,
