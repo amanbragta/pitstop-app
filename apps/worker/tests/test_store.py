@@ -27,7 +27,7 @@ def deployment(sha: str, minute: int) -> Deployment:
     return Deployment(
         sha=sha,
         deployed_at=START + timedelta(minutes=minute),
-        author="receipt-app-ci",
+        author="pitstop-ci",
         message=f"deploy {sha}",
         web_tag="sha-aaa",
         worker_tag="sha-aaa",

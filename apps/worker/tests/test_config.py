@@ -5,8 +5,8 @@ from worker.config import load_settings
 VALID = {
     "DATABASE_URL": "postgresql://pitstop:pitstop@127.0.0.1:5435/pitstop",
     "GITHUB_TOKEN": "github_pat_example",
-    "APP_REPO": "amanbragta/receipt-app",
-    "CONFIG_REPO": "amanbragta/receipt-config",
+    "APP_REPO": "amanbragta/pitstop-app",
+    "CONFIG_REPO": "amanbragta/pitstop-config",
 }
 
 
@@ -21,7 +21,7 @@ def test_accepts_a_complete_environment() -> None:
 
     assert settings.database_url == VALID["DATABASE_URL"]
     assert settings.github_token.get_secret_value() == "github_pat_example"
-    assert settings.app_repo == "amanbragta/receipt-app"
+    assert settings.app_repo == "amanbragta/pitstop-app"
 
 
 def test_ignores_variables_it_does_not_know() -> None:
@@ -44,8 +44,8 @@ def test_rejects_a_missing_variable(name: str) -> None:
     [
         ("DATABASE_URL", "https://db.example.com/pitstop"),
         ("GITHUB_TOKEN", ""),
-        ("APP_REPO", "receipt-app"),
-        ("CONFIG_REPO", "https://github.com/amanbragta/receipt-config"),
+        ("APP_REPO", "pitstop-app"),
+        ("CONFIG_REPO", "https://github.com/amanbragta/pitstop-config"),
     ],
 )
 def test_rejects_a_malformed_variable(name: str, value: str) -> None:

@@ -57,7 +57,7 @@ jobs:
 
       - name: compute image reference
         id: image
-        run: echo "ref=${REGISTRY}/${{ github.repository_owner }}/receipt-web:sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+        run: echo "ref=${REGISTRY}/${{ github.repository_owner }}/pitstop-web:sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v4
 
@@ -129,7 +129,7 @@ jobs:
 
       - name: compute image reference
         id: image
-        run: echo "ref=${REGISTRY}/${{ github.repository_owner }}/receipt-worker:sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
+        run: echo "ref=${REGISTRY}/${{ github.repository_owner }}/pitstop-worker:sha-${GITHUB_SHA::12}" >> "$GITHUB_OUTPUT"
 
       - uses: docker/setup-buildx-action@v4
 
@@ -169,7 +169,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          repository: ${{ github.repository_owner }}/receipt-config
+          repository: ${{ github.repository_owner }}/pitstop-config
           ssh-key: ${{ secrets.CONFIG_REPO_DEPLOY_KEY }}
 
       - name: write image tags
@@ -190,6 +190,6 @@ jobs:
           git config user.email "pitstop-ci@users.noreply.github.com"
           git add envs/prod/images.yaml
           git diff --staged --quiet && exit 0
-          git commit -m "deploy: receipt-app ${GITHUB_SHA::12}" \
+          git commit -m "deploy: pitstop-app ${GITHUB_SHA::12}" \
                       -m "source: ${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}"
           git push

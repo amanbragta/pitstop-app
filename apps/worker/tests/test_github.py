@@ -93,12 +93,12 @@ def test_turns_the_github_shape_into_a_flat_commit() -> None:
 def test_uses_the_git_name_when_github_has_no_account_for_the_author() -> None:
     def handler(request: httpx.Request) -> httpx.Response:
         return httpx.Response(
-            200, json=[commit_json("abc", login=None, name="receipt-app-ci")]
+            200, json=[commit_json("abc", login=None, name="pitstop-ci")]
         )
 
     [commit] = github(handler).commits("owner/config", "main")
 
-    assert commit.author == "receipt-app-ci"
+    assert commit.author == "pitstop-ci"
 
 
 def test_rejects_a_response_without_the_expected_shape() -> None:
