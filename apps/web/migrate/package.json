@@ -1,0 +1,13 @@
+{
+  "name": "web-migrate",
+  "private": true,
+  "description": "Only what the migrate image needs to run `prisma migrate deploy`. Keep these versions equal to ../package.json.",
+  "dependencies": {
+    "dotenv": "17.4.2",
+    "prisma": "7.10.1"
+  },
+  "overrides": {
+    "effect": "3.22.1",
+    "mysql2": "3.25.0"
+  }
+}
